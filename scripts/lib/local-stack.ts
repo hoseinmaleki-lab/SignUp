@@ -2,8 +2,8 @@ import { execFileSync } from 'node:child_process';
 
 export interface LocalStack {
   apiUrl: string;
-  anonKey: string;
-  serviceRoleKey: string;
+  publishableKey: string;
+  secretKey: string;
 }
 
 let stack: LocalStack | undefined;
@@ -18,8 +18,8 @@ export function localStack(): LocalStack {
     const status = JSON.parse(output.slice(output.indexOf('{'))) as Record<string, string>;
     stack = {
       apiUrl: status.API_URL,
-      anonKey: status.ANON_KEY,
-      serviceRoleKey: status.SERVICE_ROLE_KEY,
+      publishableKey: status.PUBLISHABLE_KEY,
+      secretKey: status.SECRET_KEY,
     };
   }
   return stack;
@@ -27,14 +27,10 @@ export function localStack(): LocalStack {
 
 /** Creates a confirmed account, as a person would in the Supabase dashboard. */
 export async function createLocalUser(email: string, password: string): Promise<string> {
-  const { apiUrl, serviceRoleKey } = localStack();
+  const { apiUrl, secretKey } = localStack();
   const response = await fetch(`${apiUrl}/auth/v1/admin/users`, {
     method: 'POST',
-    headers: {
-      apikey: serviceRoleKey,
-      Authorization: `Bearer ${serviceRoleKey}`,
-      'Content-Type': 'application/json',
-    },
+    headers: { apikey: secretKey, 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password, email_confirm: true }),
   });
   const user = (await response.json()) as { id?: string; msg?: string };

@@ -33,16 +33,21 @@ export async function readBody(
   }
 }
 
-/** Calls a database function with the service role, which may call only the API functions. */
+/**
+ * The project's own API key. Supabase gives functions its keys as JSON objects, by name. These
+ * keys are not JWTs, so they go in the `apikey` header and never in `Authorization`.
+ */
+export function apiKey(kind: 'SECRET' | 'PUBLISHABLE'): string {
+  const keys = JSON.parse(Deno.env.get(`SUPABASE_${kind}_KEYS`) ?? '{}') as Record<string, string>;
+  if (!keys.default) throw new Error(`SUPABASE_${kind}_KEYS has no default key`);
+  return keys.default;
+}
+
+/** Calls a database function with the secret key, whose role may call only the API functions. */
 export async function callDatabase(rpc: string, args: Args): Promise<Record<string, unknown>> {
-  const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
   const response = await fetch(`${Deno.env.get('SUPABASE_URL')}/rest/v1/rpc/${rpc}`, {
     method: 'POST',
-    headers: {
-      apikey: key,
-      Authorization: `Bearer ${key}`,
-      'Content-Type': 'application/json',
-    },
+    headers: { apikey: apiKey('SECRET'), 'Content-Type': 'application/json' },
     body: JSON.stringify(args),
   });
   if (!response.ok) {

@@ -163,7 +163,7 @@ describe('direct database API access', () => {
   let userJwt: string;
 
   beforeAll(async () => {
-    const { apiUrl, anonKey, serviceRoleKey } = localStack();
+    const { apiUrl, publishableKey, secretKey } = localStack();
     const credentials = {
       email: `ordinary-${crypto.randomUUID()}@example.org`,
       password: crypto.randomUUID(),
@@ -171,47 +171,49 @@ describe('direct database API access', () => {
     const post = (path: string, key: string, body: object) =>
       fetch(`${apiUrl}/auth/v1/${path}`, {
         method: 'POST',
-        headers: {
-          apikey: key,
-          Authorization: `Bearer ${key}`,
-          'Content-Type': 'application/json',
-        },
+        headers: { apikey: key, 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
-    expect((await post('signup', anonKey, credentials)).ok, 'public sign-up is off').toBe(false);
-    await post('admin/users', serviceRoleKey, { ...credentials, email_confirm: true });
-    const session = await post('token?grant_type=password', anonKey, credentials);
+    expect((await post('signup', publishableKey, credentials)).ok, 'public sign-up is off').toBe(
+      false,
+    );
+    await post('admin/users', secretKey, { ...credentials, email_confirm: true });
+    const session = await post('token?grant_type=password', publishableKey, credentials);
     userJwt = (await session.json()).access_token;
     expect(userJwt).toBeTruthy();
   });
 
   const roles = [
-    ['an anonymous visitor', () => localStack().anonKey],
-    ['a signed-in user who is not an organizer', () => userJwt],
-    ['the Edge Functions key', () => localStack().serviceRoleKey],
+    ['an anonymous visitor', () => ({ apikey: localStack().publishableKey })],
+    [
+      'a signed-in user who is not an organizer',
+      () => ({ apikey: localStack().publishableKey, Authorization: `Bearer ${userJwt}` }),
+    ],
+    ['the Edge Functions key', () => ({ apikey: localStack().secretKey })],
   ] as const;
 
-  const headers = (key: string) => ({
-    apikey: localStack().anonKey,
-    Authorization: `Bearer ${key}`,
+  const headers = (credentials: Record<string, string>) => ({
+    ...credentials,
     'Content-Type': 'application/json',
   });
 
-  it.each(roles)('refuses table reads and writes from %s', async (_role, key) => {
+  it.each(roles)('refuses table reads and writes from %s', async (_role, credentials) => {
     const { apiUrl } = localStack();
     for (const table of TABLES) {
-      const read = await fetch(`${apiUrl}/rest/v1/${table}?select=*`, { headers: headers(key()) });
+      const read = await fetch(`${apiUrl}/rest/v1/${table}?select=*`, {
+        headers: headers(credentials()),
+      });
       expect([401, 403, 404], `${table} read`).toContain(read.status);
       const write = await fetch(`${apiUrl}/rest/v1/${table}`, {
         method: 'POST',
-        headers: headers(key()),
+        headers: headers(credentials()),
         body: '{}',
       });
       expect([401, 403, 404], `${table} write`).toContain(write.status);
     }
   });
 
-  it.each(roles.slice(0, 2))('refuses the booking functions to %s', async (_role, key) => {
+  it.each(roles.slice(0, 2))('refuses the booking functions to %s', async (_role, credentials) => {
     const { apiUrl } = localStack();
     const hash = `\\x${'00'.repeat(32)}`;
     const calls = {
@@ -230,7 +232,7 @@ describe('direct database API access', () => {
     for (const [name, args] of Object.entries(calls)) {
       const response = await fetch(`${apiUrl}/rest/v1/rpc/${name}`, {
         method: 'POST',
-        headers: headers(key()),
+        headers: headers(credentials()),
         body: JSON.stringify(args),
       });
       expect([401, 403, 404], name).toContain(response.status);

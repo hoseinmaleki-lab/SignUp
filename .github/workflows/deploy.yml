@@ -1,0 +1,167 @@
+# Puts main online: the backend first, then the website. Each job needs the one before it, so
+# the website is never ahead of its backend. README.md lists the settings this needs. Until
+# they exist, only the tests run.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A deployment that has started always finishes, so migrations are never cut off.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  readiness:
+    name: Check the settings
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - id: check
+        run: node scripts/deploy/check-readiness.ts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+          INVITATION_TOKEN_KEY: ${{ secrets.INVITATION_TOKEN_KEY }}
+
+  tests:
+    name: Tests
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+
+  backend:
+    name: Deploy the backend
+    needs: [readiness, tests]
+    if: needs.readiness.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      publishable_key: ${{ steps.key.outputs.publishable_key }}
+    env:
+      SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Sign-up is closed before anything else is set up.
+      - name: Apply the sign-in settings
+        run: node scripts/deploy/configure-auth.ts
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      # Migrations only. Seed files are never sent to the hosted database.
+      - name: Apply the database migrations
+        run: npx supabase db push --remote="$SUPABASE_PROJECT_ID" --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PGSSLMODE: require
+      - name: Store the link key
+        run: node scripts/deploy/set-link-key.ts
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          INVITATION_TOKEN_KEY: ${{ secrets.INVITATION_TOKEN_KEY }}
+      - name: Deploy the Edge Functions
+        run: npx supabase functions deploy --use-api --remote="$SUPABASE_PROJECT_ID" --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      - name: Add the first organizer
+        run: node scripts/deploy/add-first-organizer.ts
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      - name: Look up the publishable key
+        id: key
+        run: node scripts/deploy/read-publishable-key.ts
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      - name: Check the backend
+        run: node scripts/deploy/check-backend.ts
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ steps.key.outputs.publishable_key }}
+
+  build:
+    name: Build the website
+    needs: backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      entry_script: ${{ steps.entry.outputs.entry_script }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_SUPABASE_URL: https://${{ secrets.SUPABASE_PROJECT_ID }}.supabase.co
+          VITE_SUPABASE_ANON_KEY: ${{ needs.backend.outputs.publishable_key }}
+      - name: Note which script the page loads
+        id: entry
+        run: |
+          entry=$(grep -oE '/SignUp/assets/index-[A-Za-z0-9_-]+\.js' dist/index.html)
+          echo "entry_script=$entry" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist
+
+  publish:
+    name: Publish the website
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  check-site:
+    name: Check the website
+    needs: [backend, build, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: node scripts/deploy/check-site.ts
+        env:
+          PAGE_URL: ${{ needs.publish.outputs.page_url }}
+          ENTRY_SCRIPT: ${{ needs.build.outputs.entry_script }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ needs.backend.outputs.publishable_key }}

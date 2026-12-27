@@ -7,7 +7,15 @@ import {
   isAdminAction,
   isAdminErrorCode,
 } from '../_shared/admin-contract.ts';
-import { type Args, callDatabase, json, preflight, readBody, sha256Hex } from '../_shared/http.ts';
+import {
+  apiKey,
+  type Args,
+  callDatabase,
+  json,
+  preflight,
+  readBody,
+  sha256Hex,
+} from '../_shared/http.ts';
 import {
   checkFields,
   checkRows,
@@ -61,7 +69,7 @@ async function signedInUser(request: Request): Promise<string> {
   const authorization = request.headers.get('authorization') ?? '';
   if (!/^bearer \S+$/i.test(authorization)) throw new Refusal('not_signed_in');
   const response = await fetch(`${Deno.env.get('SUPABASE_URL')}/auth/v1/user`, {
-    headers: { apikey: Deno.env.get('SUPABASE_ANON_KEY') ?? '', Authorization: authorization },
+    headers: { apikey: apiKey('PUBLISHABLE'), Authorization: authorization },
   });
   if (response.status >= 500) throw new Error(`auth returned ${response.status}`);
   const user = await response.json().catch(() => null);
