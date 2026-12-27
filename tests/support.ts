@@ -139,10 +139,10 @@ export async function call(
   endpoint: 'invite-session' | 'book' | 'change-booking' | 'decline' | 'request-change',
   body: unknown,
 ): Promise<ApiResult> {
-  const { apiUrl, anonKey } = localStack();
+  const { apiUrl, publishableKey } = localStack();
   const response = await fetch(`${apiUrl}/functions/v1/${endpoint}`, {
     method: 'POST',
-    headers: { apikey: anonKey, 'Content-Type': 'application/json' },
+    headers: { apikey: publishableKey, 'Content-Type': 'application/json' },
     body: typeof body === 'string' ? body : JSON.stringify(body),
   });
   return { status: response.status, body: await response.json() };
@@ -159,10 +159,10 @@ export async function createAccount(): Promise<TestAccount> {
   const email = `account-${crypto.randomUUID()}@example.org`;
   const password = crypto.randomUUID();
   await createLocalUser(email, password);
-  const { apiUrl, anonKey } = localStack();
+  const { apiUrl, publishableKey } = localStack();
   const response = await fetch(`${apiUrl}/auth/v1/token?grant_type=password`, {
     method: 'POST',
-    headers: { apikey: anonKey, 'Content-Type': 'application/json' },
+    headers: { apikey: publishableKey, 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password }),
   });
   return { email, password, jwt: (await response.json()).access_token };
@@ -188,11 +188,11 @@ export async function admin<T = Dashboard>(
   action: AdminAction | string,
   args: object = {},
 ): Promise<AdminResult<T>> {
-  const { apiUrl, anonKey } = localStack();
+  const { apiUrl, publishableKey } = localStack();
   const response = await fetch(`${apiUrl}/functions/v1/admin`, {
     method: 'POST',
     headers: {
-      apikey: anonKey,
+      apikey: publishableKey,
       'Content-Type': 'application/json',
       ...(jwt === null ? {} : { Authorization: `Bearer ${jwt}` }),
     },

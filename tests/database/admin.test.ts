@@ -124,11 +124,11 @@ describe('who may use the organizer API', () => {
   it('refuses every action without a valid session', async () => {
     const { requests } = await everyRequest();
     const forged = `${organizer.jwt.slice(0, -6)}AAAAAA`;
-    const { anonKey, serviceRoleKey } = localStack();
+    const { publishableKey, secretKey } = localStack();
     for (const [action, args] of Object.entries(requests)) {
       expect(await admin(null, action, args), action).toEqual(refused(401, 'not_signed_in'));
     }
-    for (const jwt of [forged, anonKey, serviceRoleKey, 'nonsense']) {
+    for (const jwt of [forged, publishableKey, secretKey, 'nonsense']) {
       expect(await admin(jwt, 'dashboard')).toEqual(refused(401, 'not_signed_in'));
     }
   });
@@ -136,10 +136,10 @@ describe('who may use the organizer API', () => {
   it('stops working as soon as someone signs out or is no longer an organizer', async () => {
     const [leaving, removed] = [await createOrganizer(), await createOrganizer()];
     expect((await admin(leaving.jwt, 'dashboard')).status).toBe(200);
-    const { apiUrl, anonKey } = localStack();
+    const { apiUrl, publishableKey } = localStack();
     await fetch(`${apiUrl}/auth/v1/logout`, {
       method: 'POST',
-      headers: { apikey: anonKey, Authorization: `Bearer ${leaving.jwt}` },
+      headers: { apikey: publishableKey, Authorization: `Bearer ${leaving.jwt}` },
     });
     expect(await admin(leaving.jwt, 'dashboard')).toEqual(refused(401, 'not_signed_in'));
 
@@ -150,20 +150,20 @@ describe('who may use the organizer API', () => {
   });
 
   it('keeps the database functions out of reach of browsers', async () => {
-    const { apiUrl, anonKey } = localStack();
+    const { apiUrl, publishableKey } = localStack();
     const { rows } = await db().query<{ proname: string }>(
       `select proname from pg_proc
        where pronamespace = 'public'::regnamespace and proname like 'admin%'`,
     );
     expect(rows.length).toBeGreaterThan(30);
     const body = JSON.stringify({ p_user_id: crypto.randomUUID(), p_action: 'x', p_args: {} });
-    for (const jwt of [anonKey, outsider.jwt, organizer.jwt]) {
+    for (const jwt of [null, outsider.jwt, organizer.jwt]) {
       for (const { proname } of rows) {
         const response = await fetch(`${apiUrl}/rest/v1/rpc/${proname}`, {
           method: 'POST',
           headers: {
-            apikey: anonKey,
-            Authorization: `Bearer ${jwt}`,
+            apikey: publishableKey,
+            ...(jwt === null ? {} : { Authorization: `Bearer ${jwt}` }),
             'Content-Type': 'application/json',
           },
           body,
