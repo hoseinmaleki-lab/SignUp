@@ -22,10 +22,8 @@ export function ScarletField({ session, heading, date }: ScarletFieldProps) {
 
   return (
     <header className="bg-scarlet text-on-scarlet">
-      <div className="flex flex-col gap-6 px-6 py-8 sm:px-12 lg:sticky lg:top-0 lg:min-h-dvh lg:p-16">
-        <h1 className={`text-head ${title ? 'lg:text-[3.25rem]' : 'lg:text-[4.5rem]'}`}>
-          {heading}
-        </h1>
+      <div className="flex flex-col gap-6 px-6 py-8 sm:px-12 lg:sticky lg:top-0 lg:min-h-dvh lg:p-12 xl:p-16">
+        <h1 className={`text-head ${title ? 'lg:text-head-wide' : 'lg:text-poster'}`}>{heading}</h1>
         <div className="grid max-w-[46ch] gap-3">
           {session.invitee.name && <p className="font-medium">Hello, {session.invitee.name}.</p>}
           {welcome && <p className="whitespace-pre-line">{welcome}</p>}

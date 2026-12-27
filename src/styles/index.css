@@ -27,8 +27,11 @@
 
   /* Astryx fades disabled rows to half strength. Speakers still have to read which dates are taken. */
   .astryx-radio-list-item[data-disabled] > * {
-    color: var(--color-gray);
     opacity: 1;
+  }
+
+  .astryx-radio-list-item[data-disabled] * {
+    color: var(--color-gray);
   }
 }
 

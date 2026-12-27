@@ -31,7 +31,7 @@ export function SpeakerPage({ token }: { token: string }) {
       >
         {state.code === 'rate_limited'
           ? 'This page was opened many times in a short while. Wait a minute, then try again.'
-          : 'Check your connection, then try again. Nothing has changed with your reservation.'}
+          : 'Check your connection, then try again.'}
       </MessagePage>
     );
   }
@@ -113,7 +113,7 @@ function Booking({ token, session, busy, act }: BookingProps) {
         heading={heading}
         date={pickedDate ?? booking?.date ?? null}
       />
-      <main className="grid w-full max-w-3xl content-start gap-8 px-6 py-8 sm:px-12 lg:p-16">
+      <main className="grid w-full max-w-3xl content-start gap-8 px-6 py-8 sm:px-12 lg:p-12 xl:p-16">
         <div ref={status} tabIndex={-1} className="grid gap-6 empty:hidden">
           {notice && (
             <Banner
@@ -305,7 +305,7 @@ function LoadingPage() {
     >
       <title>Reserve a date</title>
       <div className="min-h-48 bg-scarlet" />
-      <div className="grid w-full max-w-3xl content-start gap-4 px-6 py-8 sm:px-12 lg:p-16">
+      <div className="grid w-full max-w-3xl content-start gap-4 px-6 py-8 sm:px-12 lg:p-12 xl:p-16">
         {Array.from({ length: 7 }, (_, index) => (
           <Skeleton key={index} width="100%" height={40} index={index} />
         ))}

@@ -52,6 +52,7 @@ export const theme = defineTheme({
     'radio-list-item': {
       base: {
         minHeight: '56px',
+        outlineOffset: '-2px',
         paddingInline: '12px',
         borderBottom: '1px solid var(--color-line)',
       },

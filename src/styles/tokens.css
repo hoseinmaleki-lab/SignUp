@@ -19,6 +19,11 @@
   --text-title--line-height: 1.2;
   --text-head: 2.5rem;
   --text-head--line-height: 1.05;
+  /* Sized to the scarlet column, so a long word in a title still fits on narrow laptops. */
+  --text-head-wide: clamp(2.25rem, 3.4vw, 3.25rem);
+  --text-head-wide--line-height: 1.05;
+  --text-poster: clamp(3.25rem, 5vw, 4.5rem);
+  --text-poster--line-height: 1.05;
   --text-numeral: 10rem;
   --text-numeral--line-height: 0.8;
 
