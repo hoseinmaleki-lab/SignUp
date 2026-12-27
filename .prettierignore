@@ -1,0 +1,11 @@
+.agents
+.claude
+.cursor
+dist
+coverage
+playwright-report
+test-results
+package-lock.json
+supabase/.temp
+supabase/.branches
+*.md
