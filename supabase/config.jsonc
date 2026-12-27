@@ -44,6 +44,8 @@
     "change-booking": { "verify_jwt": false },
     "decline": { "verify_jwt": false },
     "request-change": { "verify_jwt": false },
+    // Asks Supabase Auth about the session itself, then checks for an organizer.
+    "admin": { "verify_jwt": false },
   },
 
   "realtime": { "enabled": false },
