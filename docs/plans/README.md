@@ -1,16 +1,11 @@
 # Plans
 
-Canonical approved plan (same content in both places):
+The plan is [`Plans/implementation-plan.md`](../../Plans/implementation-plan.md). This folder only holds the phase index.
 
-- [implementation-plan.md](implementation-plan.md)
-- [../../Plans/implementation-plan.md](../../Plans/implementation-plan.md)
-
-**Status:** Approved; implementation not started.
-
-| Phase | Scope |
-|---|---|
-| 1 | Core app: Vite/React/Tailwind, schema, invitation + booking |
-| 2 | Admin dashboard, import/export, audit |
-| 3 | GitHub Pages `/SignUp/` + Supabase + Actions |
-| 4 | Concurrency, privacy, and launch checks |
-| 5 | Optional email/calendar (out of MVP) |
+| Phase | Scope | Status |
+|---|---|---|
+| 1 | Speaker page, schema, invitation links and booking | Built, runs locally |
+| 2 | Organizer sign-in and dashboard, import/export, audit | Not started |
+| 3 | GitHub Pages `/SignUp/`, hosted Supabase, deployment workflow | Not started |
+| 4 | Checks against the deployed app, then launch | Not started |
+| 5 | Optional email and calendar | Out of scope for launch |
