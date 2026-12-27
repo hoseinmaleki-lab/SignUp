@@ -39,6 +39,16 @@ Planning and repo bootstrap only. Implementation has not started. Do not scaffol
 - Do not send automated emails in the initial implementation.
 - Do not deploy production invitations without organizer approval.
 
+## UI design tools
+
+For UI work, use these in order. They take precedence over any other installed design skill. Sources and setup: `docs/design-tools.md`.
+
+1. **Hallmark** leads: it sets the direction, recorded in a root `design.md` that later work follows.
+2. **Astryx** is the component base, themed to `design.md`.
+3. **21st.dev** only fills gaps Astryx leaves. Check each component's license before committing it, and restyle it to `design.md`. Never put speaker names, emails or other private data in a query.
+4. **Hairline**: at most one figure on the site.
+5. **UNSLOP** last, as a polish that keeps the `design.md` direction. Then run a Hallmark audit, which only reports.
+
 ## Git
 
 Default integration branch: `main`. Feature work uses a task branch, not direct commits to `main`, once implementation is underway.
