@@ -1,0 +1,13 @@
+---
+description: SignUp project facts for Cursor agents
+alwaysApply: true
+---
+
+# SignUp
+
+- Plan: `Plans/implementation-plan.md` and `docs/plans/implementation-plan.md`
+- Agent agreement: `AGENTS.md`
+- Stack: React, TypeScript, Vite, Tailwind, GitHub Pages `/SignUp/`, Supabase
+- Integration branch: `main`
+- No secrets, PII, or raw invitation tokens in the repo
+- Do not implement a full app during planning/bootstrap tasks

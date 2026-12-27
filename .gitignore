@@ -1,0 +1,42 @@
+# Dependencies
+node_modules/
+
+# Build
+dist/
+dist-ssr/
+*.tsbuildinfo
+
+# Environment and secrets — keep .env.example
+.env
+.env.*
+!.env.example
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Editor and OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Supabase local
+supabase/.temp/
+supabase/.branches/
+
+# Test / coverage
+coverage/
+playwright-report/
+test-results/
+
+# Agent / toolkit local state (never authorization or secrets)
+.agent/run-state.json
+.agent/goal-authorization.json
