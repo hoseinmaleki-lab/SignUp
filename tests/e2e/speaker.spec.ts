@@ -1,4 +1,3 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import {
   ALL_FILLED,
@@ -14,6 +13,7 @@ import {
   resetRateLimits,
   revokeInvitation,
 } from '../support.ts';
+import { expectSound } from './helpers.ts';
 
 const NAME = 'Dev Speaker';
 const FEB_26 = '2027-02-26';
@@ -22,16 +22,6 @@ const open = (page: Page, token: string) => page.goto(`#/i/${token}`);
 const date = (page: Page, name: string) => page.getByRole('radio', { name });
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const heading = (page: Page, name: string) => page.getByRole('heading', { name, exact: true });
-
-/** The layout holds at this size, and an automated accessibility check finds nothing. */
-async function expectSound(page: Page) {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
-  const { violations } = await new AxeBuilder({ page }).analyze();
-  expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0].target}`)).toEqual([]);
-}
 
 test.beforeEach(resetRateLimits);
 test.afterAll(closeDb);

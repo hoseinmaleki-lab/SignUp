@@ -1029,8 +1029,11 @@ describe('export', () => {
 });
 
 describe('activity', () => {
+  /** Without the changes to who is an organizer, which every series shows. */
   const entries = async (series_id: string) =>
-    (await act<{ entries: ActivityEntry[] }>('activity', { series_id })).body.entries;
+    (await act<{ entries: ActivityEntry[] }>('activity', { series_id })).body.entries.filter(
+      ({ action }) => !action.startsWith('organizer.'),
+    );
 
   it('says who did what, for organizers and speakers', async () => {
     const { series, token } = await invited({ name: 'Logged Person' });

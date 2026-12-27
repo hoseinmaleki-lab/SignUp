@@ -55,8 +55,9 @@ begin
 end
 $$;
 
--- Metadata holds ids and field names, never names, emails, tokens, hashes or links, so
--- removing someone's details leaves nothing about them behind in the log.
+-- Metadata holds ids, dates and field names, and organizers' own emails. It never holds a
+-- speaker's name or email, a token, a hash or a link, so removing someone's details leaves
+-- nothing about them behind in the log.
 create function public.admin_audit(
   p_admin public.admins,
   p_series_id uuid,
@@ -439,7 +440,9 @@ begin
       left join public.change_requests cr
         on a.entity_type = 'change_request' and cr.id = a.entity_id
       left join public.invitees asked on asked.id = cr.invitee_id
-      where a.series_id = v_series.id and (v_before is null or a.id < v_before)
+      -- Changes to who is an organizer belong to every series.
+      where (a.series_id = v_series.id or a.entity_type = 'admin')
+        and (v_before is null or a.id < v_before)
       order by a.id desc
       limit 100
     ) e
@@ -1302,7 +1305,9 @@ begin
   exception when unique_violation then
     perform public.admin_fail('already_organizer');
   end;
-  perform public.admin_audit(p_admin, null, 'organizer.added', 'admin', v_id);
+  perform public.admin_audit(
+    p_admin, null, 'organizer.added', 'admin', v_id, jsonb_build_object('email', v_email)
+  );
   return public.admin_organizers(p_admin, p_args);
 end
 $$;
@@ -1316,15 +1321,18 @@ set search_path = ''
 as $$
 declare
   v_id uuid := (p_args ->> 'organizer_id')::uuid;
+  v_email text;
 begin
   if v_id = p_admin.id then
     perform public.admin_fail('invalid_request');
   end if;
-  delete from public.admins where id = v_id;
+  delete from public.admins where id = v_id returning email into v_email;
   if not found then
     perform public.admin_fail('not_found');
   end if;
-  perform public.admin_audit(p_admin, null, 'organizer.removed', 'admin', v_id);
+  perform public.admin_audit(
+    p_admin, null, 'organizer.removed', 'admin', v_id, jsonb_build_object('email', v_email)
+  );
   return public.admin_organizers(p_admin, p_args);
 end
 $$;
