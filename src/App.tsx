@@ -1,8 +1,12 @@
 import { Theme } from '@astryxdesign/core/theme';
+import { lazy, Suspense } from 'react';
 import { HashRouter, Route, Routes, useParams } from 'react-router';
 import { MessagePage } from './MessagePage.tsx';
 import { SpeakerPage } from './speaker/SpeakerPage.tsx';
 import { theme } from './theme.ts';
+
+// Loaded on demand, so speakers never download the dashboard.
+const AdminPage = lazy(() => import('./admin/AdminPage.tsx'));
 
 // The token sits after the "#", so browsers never send it to the web host.
 export function App() {
@@ -11,6 +15,14 @@ export function App() {
       <HashRouter>
         <Routes>
           <Route path="/i/:token" element={<PersonalLink />} />
+          <Route
+            path="/admin/:section?"
+            element={
+              <Suspense fallback={<div className="min-h-dvh bg-scarlet" />}>
+                <AdminPage />
+              </Suspense>
+            }
+          />
           <Route
             path="*"
             element={

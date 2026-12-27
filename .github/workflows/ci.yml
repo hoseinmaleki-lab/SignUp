@@ -41,7 +41,7 @@ jobs:
       - run: npm ci
       # The output lists the local stack's keys. They are the same on every machine, but
       # there is no reason to print them.
-      - run: npx supabase start > /dev/null
+      - run: npm run db:start > /dev/null
       - run: npm run db:env
       - run: npm run test:db
       - run: npx playwright install --with-deps chromium
