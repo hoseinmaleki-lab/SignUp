@@ -1,0 +1,62 @@
+import { defineTheme } from '@astryxdesign/core/theme';
+
+// Astryx components read these, and they read tokens.css, so colours are defined once.
+export const theme = defineTheme({
+  name: 'signup',
+  tokens: {
+    '--color-accent': 'var(--color-scarlet)',
+    '--color-accent-muted': 'var(--color-mist)',
+    '--color-on-accent': 'var(--color-on-scarlet)',
+    '--color-text-primary': 'var(--color-ink)',
+    '--color-text-secondary': 'var(--color-gray)',
+    '--color-text-disabled': 'var(--color-gray)',
+    '--color-text-accent': 'var(--color-scarlet)',
+    '--color-icon-primary': 'var(--color-ink)',
+    '--color-icon-secondary': 'var(--color-gray)',
+    '--color-background-body': 'var(--color-paper)',
+    '--color-background-surface': 'var(--color-paper)',
+    '--color-background-card': 'var(--color-paper)',
+    '--color-background-muted': 'var(--color-mist)',
+    '--color-neutral': 'var(--color-mist)',
+    '--color-border': 'var(--color-line)',
+    '--color-border-emphasized': 'var(--color-gray)',
+    '--color-border-control': 'var(--color-gray)',
+    '--color-skeleton': 'var(--color-line)',
+    '--color-error': 'var(--color-scarlet)',
+    '--color-error-muted': 'var(--color-mist)',
+    '--color-text-error': 'var(--color-scarlet-deep)',
+    '--color-on-error-muted': 'var(--color-ink)',
+    '--focus-outline-color': 'var(--color-ink)',
+    '--radius-inner': '0px',
+    '--radius-element': '0px',
+    '--radius-container': '0px',
+    '--size-element-sm': '44px',
+    '--size-element-md': '44px',
+    '--size-element-lg': '52px',
+    '--font-family-body': 'var(--font-sans)',
+    '--font-family-heading': 'var(--font-sans)',
+    '--font-size-sm': '0.9375rem',
+    '--font-size-base': '1.0625rem',
+  },
+  components: {
+    'banner-icon': { 'status:error': { color: 'var(--color-scarlet)' } },
+    button: {
+      base: { paddingInline: '20px' },
+      'variant:ghost': {
+        paddingInline: '0',
+        textDecoration: 'underline',
+        textUnderlineOffset: '0.3em',
+      },
+    },
+    'radio-list': { base: { gap: '0' } },
+    'radio-list-item': {
+      base: {
+        minHeight: '56px',
+        outlineOffset: '-2px',
+        paddingInline: '12px',
+        borderBottom: '1px solid var(--color-line)',
+      },
+      selected: { backgroundColor: 'var(--color-mist)' },
+    },
+  },
+});

@@ -1,6 +1,6 @@
 # Agent working agreement
 
-This repository is the SignUp appointment-signup app. Read `Plans/implementation-plan.md` (also copied at `docs/plans/implementation-plan.md`) before changing product behavior.
+This repository is the SignUp appointment-signup app. Read `Plans/implementation-plan.md` before changing product behavior.
 
 ## What this is
 
@@ -16,16 +16,18 @@ Do not store booking state only in `localStorage`. Do not put privileged Supabas
 
 ## Current state
 
-Planning and repo bootstrap only. Implementation has not started. Do not scaffold a full Vite/Supabase app unless the task is Phase 1 implementation.
+Phase 1 (the speaker page and booking API) is built and runs against local Supabase. Phase 2 (organizer sign-in and dashboard) and Phase 3 (deployment) have not started. Setup and commands: `README.md`.
 
 ## Layout
 
 | Path | Role |
 |---|---|
 | `Plans/` | Approved implementation plan (keep this folder) |
-| `docs/plans/` | Plan index + the same plan for docs-oriented agents |
-| `src/` | Future frontend (placeholder until Phase 1) |
-| `supabase/` | Future backend schema and functions (placeholder until Phase 1) |
+| `docs/plans/` | Phase index that points to the plan |
+| `design.md` | The visual direction. Follow it for UI work |
+| `src/` | The website |
+| `supabase/` | Migrations and Edge Functions. `functions/_shared/contract.ts` is the API contract, shared with the website |
+| `scripts/`, `tests/` | Local tools; unit, database and browser tests |
 | `.env.example` | Publishable env names only |
 
 ## Hard rules

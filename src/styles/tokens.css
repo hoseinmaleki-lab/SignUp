@@ -1,0 +1,31 @@
+/* The one place colours, type and shape are defined. See design.md. */
+@theme static {
+  --color-paper: #ffffff;
+  --color-mist: #f6f3f3;
+  --color-line: #ddd8d9;
+  --color-ink: #1f1a1b;
+  --color-gray: #5f5f5f;
+  --color-scarlet: #cc0033;
+  --color-scarlet-deep: #a60029;
+  --color-on-scarlet: #ffffff;
+
+  --font-sans: ui-sans-serif, system-ui, sans-serif;
+
+  --text-note: 0.9375rem;
+  --text-note--line-height: 1.5;
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.5;
+  --text-title: 1.625rem;
+  --text-title--line-height: 1.2;
+  --text-head: 2.5rem;
+  --text-head--line-height: 1.05;
+  /* Sized to the scarlet column, so a long word in a title still fits on narrow laptops. */
+  --text-head-wide: clamp(2.25rem, 3.4vw, 3.25rem);
+  --text-head-wide--line-height: 1.05;
+  --text-poster: clamp(3.25rem, 5vw, 4.5rem);
+  --text-poster--line-height: 1.05;
+  --text-numeral: 10rem;
+  --text-numeral--line-height: 0.8;
+
+  --tracking-head: -0.03em;
+}

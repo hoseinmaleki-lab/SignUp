@@ -1,0 +1,90 @@
+/* Hallmark · shape: app screen · genre: editorial · theme: Grid (adapted to Rutgers scarlet and gray)
+ * nav: none, one screen per link · signature: the chosen date set at poster scale on the scarlet field
+ * states: loading, invalid link, load error, open, conflict, reserved, confirmed, request pending, declined, read-only
+ * surface: absolute · posture: full-palette · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H5 E4 S4 R5 V4 · weakest: S, the page could be any booking form; the date itself became the picture */
+/* Hallmark · waive 7b · guard: surface absolute, body text on white is 16:1 · white is one of the three approved Rutgers colours */
+/* Hallmark · waive 23 · guard: posture full-palette, the scarlet is the field colour · the scarlet field is half the design, not an accent */
+/* Hallmark · waive 26b · guard: Astryx controls ship pressed and disabled states · every control here is an Astryx component */
+/* Hallmark · dismissed 70 · "Visit confirmed" is printed only from the server's own booking status */
+@layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
+
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
+@import '@astryxdesign/core/reset.css';
+@import '@astryxdesign/core/astryx.css';
+@import './tokens.css';
+@import 'tailwindcss/utilities.css' layer(utilities) source('..');
+
+/* Astryx sets a colour on these, which would put ink text on the scarlet field. */
+@layer components {
+  h1,
+  h2,
+  h3,
+  p {
+    color: inherit;
+  }
+
+  /* Astryx fades disabled rows to half strength. Speakers still have to read which dates are taken. */
+  .astryx-radio-list-item[data-disabled] > * {
+    opacity: 1;
+  }
+
+  .astryx-radio-list-item[data-disabled] * {
+    color: var(--color-gray);
+  }
+}
+
+@layer base {
+  html,
+  body {
+    overflow-x: clip;
+  }
+
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-weight: 700;
+    letter-spacing: var(--tracking-head);
+    overflow-wrap: break-word;
+    text-wrap: balance;
+  }
+
+  a {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  :focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+
+  /* Focus moves here so screen readers announce the change. It is not a control. */
+  [tabindex='-1']:focus-visible {
+    outline: none;
+  }
+
+  ::selection {
+    background: var(--color-scarlet);
+    color: var(--color-on-scarlet);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

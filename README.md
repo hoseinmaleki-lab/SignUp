@@ -2,14 +2,14 @@
 
 Lightweight appointment-signup for invited speakers who each reserve an individual date. Other invitees see only whether a date is available, reserved, or unavailable — never names, affiliations, or email addresses.
 
-**Status:** Approved plan; implementation has not started.  
+**Status:** Phase 1 (speaker page and booking) is built and runs locally. Nothing is deployed.  
 **Initial use case:** Rutgers Business School, Department of Finance and Economics, Spring 2027 research seminar series.
 
 | | |
 |---|---|
 | Repository | https://github.com/hoseinmaleki-lab/SignUp |
 | Planned deployment | https://hoseinmaleki-lab.github.io/SignUp/ |
-| Implementation plan | [Plans/implementation-plan.md](Plans/implementation-plan.md) · [docs/plans/implementation-plan.md](docs/plans/implementation-plan.md) |
+| Implementation plan | [Plans/implementation-plan.md](Plans/implementation-plan.md) |
 
 ## Product
 
@@ -41,16 +41,15 @@ Implement phases 1–4 first. Do not send real invitations or publish participan
 ## Repository layout
 
 ```
-Plans/                 Approved implementation plan (canonical copy kept here)
-docs/plans/            Same plan, plus a short index for agents
-src/                   Future Vite + React + TypeScript app (Phase 1)
-supabase/              Future schema, migrations, and Edge Functions
-AGENTS.md              Working agreement for Codex, Cursor, and Claude
-CLAUDE.md              Claude Code entry point
-.env.example           Public env var names only — never real secrets
+Plans/                 The implementation plan
+design.md              Visual direction for the interface
+src/                   The website (React, Astryx components, Tailwind)
+supabase/migrations/   Schema, booking rules and access rules
+supabase/functions/    The speaker API; _shared/contract.ts is shared with the website
+scripts/               Local tools
+tests/                 Unit, database and browser tests
+AGENTS.md, CLAUDE.md   Working agreement for coding agents
 ```
-
-This repository currently holds planning and bootstrap files only. Do not invent a full application until Phase 1 work is explicitly started.
 
 ## Privacy and secrets
 
@@ -64,4 +63,24 @@ Use `.env.example` as the template. Real `.env` files are gitignored.
 
 ## Local development
 
-Application scaffolding is not in the tree yet. When Phase 1 starts, this will be a Vite app with a GitHub Pages base path of `/SignUp/`.
+You need Node 22 or later and Docker.
+
+```sh
+npm ci
+npm run db:start          # local Supabase, with the seven public dates
+npm run db:env            # writes the git-ignored .env.local
+npm run dev               # http://localhost:5173/SignUp/
+npm run mint-dev-invite   # prints a throwaway invitation link
+```
+
+Open the printed link to use the speaker page. The link is a credential: do not save it in a file that git tracks. `npm run db:reset` clears the local database and applies the migrations again.
+
+| Check | Command | Needs local Supabase |
+|---|---|---|
+| Lint and formatting | `npm run lint` | No |
+| Types and production build | `npm run build` | No |
+| Unit tests | `npm test` | No |
+| Booking rules, races and privacy | `npm run test:db` | Yes |
+| Speaker page on phone and desktop | `npx playwright install chromium`, then `npm run test:e2e` | Yes |
+
+The title, welcome text, location, contact and booking deadline are all optional columns on `series`. Until the Phase 2 dashboard exists, set them in SQL.
