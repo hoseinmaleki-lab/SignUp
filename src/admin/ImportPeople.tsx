@@ -99,7 +99,7 @@ export function ImportPeople({ onClose }: { onClose: () => void }) {
                     <th
                       key={head}
                       scope="col"
-                      className={`px-3 py-2 font-medium ${head === 'Email' ? 'max-sm:hidden' : ''}`}
+                      className={`px-2 py-2 sm:px-3 font-medium ${head === 'Email' ? 'max-sm:hidden' : head === 'Name' ? 'max-sm:w-1/2' : ''}`}
                     >
                       {head}
                     </th>
@@ -109,14 +109,16 @@ export function ImportPeople({ onClose }: { onClose: () => void }) {
               <tbody>
                 {preview.map(({ line, name, email, result, changes, problems }) => (
                   <tr key={line} className="border-b border-line align-top">
-                    <td className="px-3 py-2 tabular-nums">{line}</td>
-                    <td className="px-3 py-2 [overflow-wrap:anywhere]">
+                    <td className="px-2 py-2 sm:px-3 tabular-nums">{line}</td>
+                    <td className="px-2 py-2 sm:px-3 [overflow-wrap:anywhere]">
                       {name}
                       <span className="block text-gray sm:hidden">{email}</span>
                     </td>
-                    <td className="px-3 py-2 [overflow-wrap:anywhere] max-sm:hidden">{email}</td>
+                    <td className="px-2 py-2 sm:px-3 [overflow-wrap:anywhere] max-sm:hidden">
+                      {email}
+                    </td>
                     <td
-                      className={`px-3 py-2 ${result === 'error' ? 'font-medium text-scarlet-deep' : ''}`}
+                      className={`px-2 py-2 sm:px-3 ${result === 'error' ? 'font-medium text-scarlet-deep' : ''}`}
                     >
                       {result === 'error'
                         ? `${problems.join('. ')}.`
