@@ -86,7 +86,14 @@ function InviteeRow({ invitee, onShow }: InviteeRowProps) {
         'The old link stops working at once, for them and for anyone it was forwarded to. Any date they have stays. You then have to send them the new link.',
       actionLabel: 'Replace the link',
     });
-    if (yes && (await act('issue_link', { invitee_id: id, replace: true }, 'The link is new.'))) {
+    if (
+      yes &&
+      (await act(
+        'issue_link',
+        { invitee_id: id, replace: true },
+        'The old link no longer works. Send them this one.',
+      ))
+    ) {
       await show();
     }
   }

@@ -1,5 +1,6 @@
 /* Hallmark · shape: app screen · genre: editorial · theme: Grid (adapted to Rutgers scarlet and gray)
  * nav: none, one screen per link · signature: the chosen date set at poster scale on the scarlet field
+ * dashboard: shape app screen · nav: scarlet top bar · signature: the schedule sets each day at head size, confirmed ones in scarlet
  * states: loading, invalid link, load error, open, conflict, reserved, confirmed, request pending, declined, read-only
  * surface: absolute · posture: full-palette · contrast: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H5 E4 S4 R5 V4 · weakest: S, the page could be any booking form; the date itself became the picture */
@@ -32,6 +33,19 @@
 
   .astryx-radio-list-item[data-disabled] * {
     color: var(--color-gray);
+  }
+
+  /* Astryx marks a focused field only with a thin border in the accent colour. */
+  div:has(> input:not([type='radio'], [type='checkbox'], [type='file']):focus-visible),
+  div:has(> textarea:focus-visible) {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  /* Drawn inside the white field, because one of these sits on scarlet. */
+  button:is([role='combobox'], [aria-haspopup='listbox']):focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: -5px;
   }
 }
 

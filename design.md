@@ -11,6 +11,13 @@ Set with Hallmark from its **Grid** theme (Swiss style, editorial), adapted to R
 - **Surfaces:** flat colour and white space. Square corners, no shadows, no cards, no gradients. Hairlines only between rows of dates.
 - **Not used:** a logo (none is approved), web fonts, illustrations, photographs, and Hairline figures. Hairline's line drawings would add strokes to a design built without them.
 
+## Dashboard
+
+- **The idea carries over:** in the schedule each day number is set large, and confirmed ones are scarlet. Nothing else on the page competes with them.
+- **Layout:** a scarlet bar with the series name and five sections, then one white column. No sidebar. Lists with hairlines, no cards and no tiles of figures.
+- **Forms open in place,** on `mist`, next to what they change. The only dialogs are the link with its email draft, and a question before something that cannot be undone.
+- **Row actions:** the likely next step is a gray button, the rest are in the row's menu. The scarlet button belongs to the open form.
+
 ## Tokens
 
 `src/styles/tokens.css` is the only place values are defined. `src/theme.ts` maps Astryx's tokens onto them.
@@ -29,7 +36,7 @@ Type is the system font stack in two weights, 700 for headings and 400 or 500 fo
 
 - Astryx components, imported one by one. Restyle them in `src/theme.ts`, not on a page.
 - One scarlet button per screen, 52px high. Other actions are underlined text or a pale gray button.
-- Touch targets are at least 44px. Focus is a 2px outline that appears at once.
+- Touch targets are at least 44px. Focus is a 2px outline that appears at once, on fields and menus too.
 - A date's status is always a word, never only a colour.
 - Motion only shows a change of state, and stops under reduced motion.
 

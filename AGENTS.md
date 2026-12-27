@@ -16,7 +16,7 @@ Do not store booking state only in `localStorage`. Do not put privileged Supabas
 
 ## Current state
 
-Phase 1 (the speaker page and booking API) is built and runs against local Supabase. Phase 2 (organizer sign-in and dashboard) and Phase 3 (deployment) have not started. Setup and commands: `README.md`.
+Phase 1 (the speaker page and booking API) and Phase 2 (organizer sign-in and dashboard) are built and run against local Supabase. Phase 3 (deployment) has not started. Setup and commands: `README.md`.
 
 ## Layout
 
@@ -25,8 +25,8 @@ Phase 1 (the speaker page and booking API) is built and runs against local Supab
 | `Plans/` | Approved implementation plan (keep this folder) |
 | `docs/plans/` | Phase index that points to the plan |
 | `design.md` | The visual direction. Follow it for UI work |
-| `src/` | The website |
-| `supabase/` | Migrations and Edge Functions. `functions/_shared/contract.ts` is the API contract, shared with the website |
+| `src/` | The website. `src/admin/` is the dashboard, which speakers never download |
+| `supabase/` | Migrations and Edge Functions. `functions/_shared/contract.ts` and `admin-contract.ts` are the API contracts, shared with the website |
 | `scripts/`, `tests/` | Local tools; unit, database and browser tests |
 | `.env.example` | Publishable env names only |
 
@@ -36,6 +36,8 @@ Phase 1 (the speaker page and booking API) is built and runs against local Supab
 - No secrets, service-role keys, invitation tokens, or personal data in git, logs, or client bundles.
 - Speaker names and invitation priority stay outside this public repository.
 - Public/speaker API responses: date-level availability plus the validated invitee’s own data only.
+- Organizer access is decided in one place, at the top of the database functions `admin_read` and `admin_write`.
+- An invitation token is stored as a hash and an encrypted copy. The key stays in the Edge Function secrets, and every reveal is logged without the token.
 - Booking uniqueness is enforced in the database transaction, not in the UI.
 - GitHub Pages base path is `/SignUp/`. Do not disturb the owner’s root GitHub Pages site.
 - Do not send automated emails in the initial implementation.

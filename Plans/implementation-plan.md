@@ -15,7 +15,7 @@ This draft keeps the original plan’s frozen choices and fills every gap that w
 
 Items 1–4 below are **decided**. Remaining numbered items are still defaults she can override, or facts only she has.
 
-1. **Reusable personal link** — **Decided:** one reusable personal link per invitee, never single-use. The same URL keeps opening after they reserve, switch, decline, or get confirmed, and after the booking deadline or series archive (those two make the page **read-only**). It works until `expires_at`. The only ways it stops working are organizer **revoke** or **replace** (for example if it was forwarded). The token is still a bearer secret: anyone who has the URL can act as that invitee until it is revoked, replaced, or expired.
+1. **Reusable personal link** — **Decided:** one reusable personal link per invitee, never single-use. The same URL keeps opening after they reserve, switch, decline, or get confirmed, and after the booking deadline or series archive (those two make the page **read-only**). It works until `expires_at`. The only ways it stops working are organizer **revoke** or **replace** (for example if it was forwarded). The organizer can copy the same link and email draft again at any time, without replacing it. The token is still a bearer secret: anyone who has the URL can act as that invitee until it is revoked, replaced, or expired.
 
 2. **Link expiry** — **Decided:** `expires_at` is always set (NOT NULL). Default is six months after creation, extended if needed so it is never before the series’ last seminar date. The organizer can change it, but not to a time before that last date. If a later slot is added afterward, extend `expires_at` so it still covers the last seminar date.
 
@@ -109,8 +109,10 @@ A speaker’s successful submit **reserves** a slot. The organizer later **confi
 | Link | `https://hoseinmaleki-lab.github.io/SignUp/#/i/<token>` (local: `http://localhost:5173/SignUp/#/i/<token>`) |
 | Router | React `HashRouter` so GitHub Pages does not need a `404.html` fallback |
 | Token | 32 cryptographically random bytes, base64url without padding (~43 characters) |
-| Storage | `sha256(utf8(token))` as `bytea`; **raw token is never stored** |
-| Pepper | None (256-bit token is enough; no extra secret to leak) |
+| Lookup | `sha256(utf8(token))` as `bytea`. Every speaker request is matched on this hash only |
+| Copy for the organizer | The token is also stored **encrypted** (AES-256-GCM, random IV, the token hash bound in as additional data), so the same link can be copied again. **The raw token is never stored** |
+| Encryption key | `INVITATION_TOKEN_KEY`, 32 random bytes as base64, held **only** in the Edge Function secrets. Never in the database, git, or the website. Losing or changing it does not break any link; those links can no longer be copied and have to be replaced to be copyable |
+| Pepper | None for the hash (a 256-bit token is enough) |
 | Headers | `Referrer-Policy: no-referrer` on the app; Edge Functions must not log the raw token or the `Authorization`-equivalent body field |
 
 The SPA reads the hash, then **POSTs** the token in the JSON body to Edge Functions. Do not put the token in query strings.
@@ -133,7 +135,8 @@ Booking deadline (optional on `series`) is a separate clock: after the deadline 
 
 - Create, revoke, and **replace** invitations. Replacing **immediately invalidates** the previous hash (use this if a link was forwarded). Allowed while a non-revoked invitation exists, including `reserved` and `confirmed`. The booking (if any) is unchanged; the speaker must use the new URL. The new token gets a fresh `expires_at` per the rule above unless the organizer sets one.
 - Edit `expires_at` (must still cover the last seminar date).
-- Copy the invitation URL or a personalized email draft (manual send only).
+- Copy the invitation URL or a personalized email draft (manual send only), **again at any time and without replacing the link**. Only a signed-in organizer can reveal it, and each reveal is written to the audit log without the token.
+- Revoking a link, replacing it, or removing the invitee deletes the encrypted copy of the old token in the same transaction.
 - Manually set an invitee to `on_hold` or back. **On hold does not revoke the link.** The URL still opens; mutations are blocked until they are taken off hold (same idea as read-only).
 - Correct name, affiliation, and email in the dashboard. Those edits change the greeting on the next `invite-session`; they do not mint a new token.
 
@@ -321,7 +324,7 @@ VITE_SUPABASE_URL=
 VITE_SUPABASE_ANON_KEY=
 ```
 
-Edge Function secrets (set in Supabase; **never** in `.env.example` values or git): `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (platform-provided is fine), `SUPABASE_ANON_KEY` if the runtime needs it.
+Edge Function secrets (set in Supabase; **never** in `.env.example` values or git): `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (platform-provided is fine), `SUPABASE_ANON_KEY` if the runtime needs it, and `INVITATION_TOKEN_KEY` (32 random bytes as base64, for the encrypted link copies in §3). Local development generates its own key into a git-ignored file.
 
 Auth **Site URL:** `http://localhost:5173/SignUp/` in development and `https://hoseinmaleki-lab.github.io/SignUp/` in production. Password sign-in does not use email redirect URLs. Do not configure magic-link or recovery redirect URLs until an email service exists (Phase 5). Disable public sign-up on the hosted project.
 
@@ -365,15 +368,15 @@ Same body shape: `{ "error": "<code>" }`. Do **not** distinguish unknown vs expi
 | `series` | `title`, `welcome`, `location`, `contact`, and `booking_deadline` are all **nullable** (none required to insert a series). `timezone` (default `America/New_York`), `archived_at` |
 | `slots` | `series_id`, `date` (date-only), `status` `open`/`blocked`. No capacity column in v1 |
 | `invitees` | Private identity, nominator, rank, priority, `series_id`, unique `(series_id, lower(email))` |
-| `invitations` | `series_id`, `invitee_id`, `token_hash`, `status`, **`expires_at` NOT NULL**, `revoked_at`, `declined_comment`, `created_at`. At most one **non-revoked** invitation per invitee. Token is reusable until expiry, revoke, or replace. |
+| `invitations` | `series_id`, `invitee_id`, `token_hash`, `token_cipher` (encrypted token, null once revoked or replaced), `status`, **`expires_at` NOT NULL**, `revoked_at`, `declined_comment`, `created_at`. At most one **non-revoked** invitation per invitee. Token is reusable until expiry, revoke, or replace. |
 | `bookings` | `series_id`, `slot_id`, `invitee_id`, `status`, `created_at`, `confirmed_at`, `cancelled_at` |
-| `change_requests` | `booking_id`, `invitee_id`, `type` `change`/`decline`, `message` (optional), `preferred_slot_id` (optional), `status` `pending`/`approved`/`denied`, timestamps |
+| `change_requests` | `booking_id`, `invitee_id`, `type` `change`/`decline`, `message` (optional), `preferred_slot_id` (optional), `status` `pending`/`approved`/`denied`/`closed` (`closed` when the organizer cancels or reassigns the booking directly), timestamps |
 | `admins` | `user_id` (Auth uuid of a dashboard-created user), `email`, `role` (`organizer` only) |
 | `audit_log` | `actor_admin_id` or `actor_invitee_id`, `action`, `entity_type`, `entity_id`, `metadata` jsonb **without raw tokens**, `created_at` |
 
 Keep one source of truth for occupancy: **active bookings**. Do not duplicate reserved counts on `slots`.
 
-`audit_log` may contain emails and names (admin-only). Retention: keep until the series is archived, then the organizer may export and delete. Do not log invitation URLs or token hashes.
+`audit_log` may contain emails and names (admin-only). Retention: keep until the series is archived, then the organizer may export and delete. Do not log invitation URLs, tokens, token hashes, or encrypted copies. Revealing a link is logged as an action on that invitee.
 
 Archive past series; the same app serves future terms.
 
@@ -386,7 +389,8 @@ Archive past series; the same app serves future terms.
 - Rate limits: 60 `invite-session` requests per IP per minute; 10 `book` / `change-booking` / `decline` / `request-change` attempts per token per 10 minutes; 30 admin mutations per organizer per minute.
 - Validate all payloads server-side.
 - No third-party analytics in MVP.
-- **PII removal:** revoke any active invitation first. If the invitee has no booking rows, delete invitee + invitations. If booking history exists, null name/email/institution/nominator (keep the booking row so the slot history remains). Never commit the data that was removed.
+- **Link copies:** a database leak alone exposes no links, because the key is not in the database. Someone who holds both the database and the Edge Function secrets could read the live ones.
+- **PII removal:** revoke any active invitation first, which also deletes its encrypted token. If the invitee has no booking rows, delete invitee + invitations. If booking history exists, null name/email/institution/nominator (keep the booking row so the slot history remains). Never commit the data that was removed.
 - Errors are useful (`slot_taken`, `invalid_invitation`) without leaking whether a token used to be valid or who holds a date.
 
 ---
@@ -416,14 +420,14 @@ Local Phase 1 uses `supabase start` (Docker). Hosted project is Phase 3. Do not 
 ### Phase 2 — Administration
 
 - Email + password login (no public sign-up, no in-app reset), `admins` checks, admin Edge Functions.
-- Invitee / reusable invitation (create, revoke, replace, edit `expires_at`) / schedule / overview / settings. Organizer edits name, affiliation, email.
+- Invitee / reusable invitation (create, copy again, revoke, replace, edit `expires_at`) / schedule / overview / settings. Organizer edits name, affiliation, email.
 - Import/export, email draft, audit, change-request queue, archive (read-only links), PII removal (revokes the link).
 - Admin UI via Hallmark, Astryx, Hairline, 21st.dev MCP, and UNSLOP.
 
 ### Phase 3 — Deployment
 
 - GitHub Actions on `main`: build with `VITE_SUPABASE_*` from GitHub Actions secrets (publishable values only) and deploy to GitHub Pages **from this repo** as a project site at `/SignUp/`.
-- Hosted Supabase Free: apply migrations, deploy Edge Functions, set secrets, Site URL `https://hoseinmaleki-lab.github.io/SignUp/`, **disable public sign-up**. No magic-link or recovery redirect URLs until an email service exists.
+- Hosted Supabase Free: apply migrations, deploy Edge Functions, set secrets (including a newly generated `INVITATION_TOKEN_KEY`, with a copy in the organizer's password manager), Site URL `https://hoseinmaleki-lab.github.io/SignUp/`, **disable public sign-up**. No magic-link or recovery redirect URLs until an email service exists.
 - First Auth user (email + password, confirmed) and `admins` row via dashboard, not git.
 
 ### Phase 4 — Testing and launch
@@ -490,7 +494,7 @@ Agents must be able to exercise booking **before** the admin UI and **before** p
 3. Open `/SignUp/#/i/<that token>` on the Vite dev server.
 4. Vitest uses the mint helper; Playwright can mint in `globalSetup` and never write fixtures containing tokens.
 
-Production minting is the Phase 2 admin “create invitation” action, which returns the raw token **once** in the JSON response and in the on-screen copy/draft UI.
+Production minting is the Phase 2 admin “create invitation” action, which stores the token hash and the encrypted copy. The raw token leaves the server only through the audited reveal that the copy/draft UI calls, right after creation and whenever the organizer copies the link again.
 
 ---
 
