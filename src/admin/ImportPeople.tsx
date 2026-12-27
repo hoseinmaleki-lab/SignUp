@@ -96,7 +96,11 @@ export function ImportPeople({ onClose }: { onClose: () => void }) {
               <thead>
                 <tr className="border-b border-ink">
                   {['Row', 'Name', 'Email', 'Result'].map((head) => (
-                    <th key={head} scope="col" className="px-3 py-2 font-medium whitespace-nowrap">
+                    <th
+                      key={head}
+                      scope="col"
+                      className={`px-3 py-2 font-medium ${head === 'Email' ? 'max-sm:hidden' : ''}`}
+                    >
                       {head}
                     </th>
                   ))}
@@ -106,8 +110,11 @@ export function ImportPeople({ onClose }: { onClose: () => void }) {
                 {preview.map(({ line, name, email, result, changes, problems }) => (
                   <tr key={line} className="border-b border-line align-top">
                     <td className="px-3 py-2 tabular-nums">{line}</td>
-                    <td className="px-3 py-2">{name}</td>
-                    <td className="px-3 py-2 break-words">{email}</td>
+                    <td className="px-3 py-2 [overflow-wrap:anywhere]">
+                      {name}
+                      <span className="block text-gray sm:hidden">{email}</span>
+                    </td>
+                    <td className="px-3 py-2 [overflow-wrap:anywhere] max-sm:hidden">{email}</td>
                     <td
                       className={`px-3 py-2 ${result === 'error' ? 'font-medium text-scarlet-deep' : ''}`}
                     >
